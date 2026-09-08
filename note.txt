@@ -94,3 +94,9 @@ Modules/
             ├── PasswordBrokerTest.php              [P0]
             ├── PasswordPolicyTest.php              [P1]
             └── PasswordSecurityTest.php            [P2]
+
+
+'supportedLocales' => [
+        'ar'          => ['name' => 'Arabic', 'status' => 1, 'script' => 'Arab', 'native' => 'العربية', 'regional' => 'ar_AE'],
+        'en'          => ['name' => 'English', 'status' => 1,'script' => 'Latn', 'native' => 'English', 'regional' => 'en_GB'],
+        'ace'         => ['name' => 'Achinese','status' => 0,'script' => 'Latn', 'native' => 'Aceh', 'regional' => ''],

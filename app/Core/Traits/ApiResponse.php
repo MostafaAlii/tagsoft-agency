@@ -1,11 +1,8 @@
 <?php
-
 namespace Core\Traits;
-
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
-
 trait ApiResponse {
     protected function successResponse(mixed $data = null, string $message = 'Operation successful', int $code = Response::HTTP_OK): JsonResponse {
         return response()->json(['status' => true, 'message' => $message, 'data' => $data], $code);

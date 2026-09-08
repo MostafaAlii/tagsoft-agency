@@ -9,6 +9,7 @@
         "php": "^8.3",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
+        "mcamara/laravel-localization": "^2.4",
         "nwidart/laravel-modules": "^13.0",
         "tymon/jwt-auth": "^2.3"
     },
@@ -28,6 +29,7 @@
             "App\\": "app/",
             "Core\\": "app/Core/",
             "Authentication\\": "Modules/Authentication/app/",
+            "Language\\": "Modules/Language/app/",
             "Domains\\": "app/Domains/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
