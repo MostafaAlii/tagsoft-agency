@@ -5,6 +5,7 @@ use Language\Contracts\LanguageManagerInterface;
 use Language\DTOs\LanguageDTO;
 use Language\Exceptions\LanguageException;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Language\Events\LanguageActivated;
 use RuntimeException;
 final class LanguageManager implements LanguageManagerInterface {
     public function paginate(int $perPage = 15, ?string $search = null,): LengthAwarePaginator {
@@ -136,33 +137,29 @@ final class LanguageManager implements LanguageManagerInterface {
     {
         try {
             \Log::info('TOGGLE: start', ['locale' => $locale]);
-
             $language = $this->find($locale);
-
             \Log::info('TOGGLE: after find', [
                 'locale' => $locale,
                 'status' => $language?->status,
             ]);
-
             if ($language === null) {
                 throw new LanguageException(
                     key: 'language::dashboard/language.unsupported_locale',
                     params: ['locale' => $locale],
                 );
             }
-
             $newStatus = ! $language->status;
-
             \Log::info('TOGGLE: before update', [
                 'locale' => $locale,
                 'old_status' => $language->status,
                 'new_status' => $newStatus,
             ]);
-
             $this->updateLocaleStatus($locale, $newStatus);
-
             \Log::info('TOGGLE: after update');
-
+            LanguageActivated::dispatch(
+                locale: $locale,
+                status: $newStatus,
+            );
             return $this->find($locale);
         } catch (LanguageException $exception) {
             throw $exception;

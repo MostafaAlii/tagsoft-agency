@@ -3,7 +3,7 @@
 return [
     'supportedLocales' => [
         'ar'          => ['name' => 'Arabic',                 'script' => 'Arab', 'status' => 1, 'native' => 'العربية', 'regional' => 'ar_AE'],
-        'en'          => ['name' => 'English',                'script' => 'Latn', 'status' => 1, 'native' => 'English', 'regional' => 'en_GB'],
+        'en'          => ['name' => 'English',                'script' => 'Latn', 'status' => 0, 'native' => 'English', 'regional' => 'en_GB'],
         'fil'         => ['name' => 'Filipino',               'script' => 'Latn', 'status' => 0, 'native' => 'Filipino', 'regional' => 'fil_PH'],
         'fr'          => ['name' => 'French',                 'script' => 'Latn', 'status' => 0, 'native' => 'français', 'regional' => 'fr_FR'],
         'ace'         => ['name' => 'Achinese',               'script' => 'Latn', 'status' => 0, 'native' => 'Aceh', 'regional' => ''],

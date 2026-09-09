@@ -16,9 +16,15 @@ class LanguageServiceProvider extends ServiceProvider {
             TranslationManagerInterface::class,
             TranslationManager::class
         );
+        $this->app->register(EventServiceProvider::class);
     }
 
     public function boot(): void {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                \Language\Console\ScanTranslations::class,
+            ]);
+        }
         $this->loadTranslationsFrom(module_path($this->moduleName, 'lang'), 'language');
         Route::prefix('api')->middleware('api')->group(module_path($this->moduleName, 'routes/api.php'));
     }
