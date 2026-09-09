@@ -10,12 +10,20 @@ final class LanguageResource extends JsonResource {
         $language = $this->resource;
 
         return [
+            'index' => $language->index,
             'code' => $language->code,
             'name' => $language->name,
             'native' => $language->native,
-            'status' => $language->status,
+            'status' => $this->status ? __('language::dashboard/language.active') : __('language::dashboard/language.inactive'),
             'script' => $language->script,
             'regional' => $language->regional,
         ];
+    }
+
+    private function index(): int {
+        $paginator = $this->resource->getCollection();
+        return $paginator->search(
+            fn (LanguageDTO $item): bool => $item === $this->resource
+        );
     }
 }

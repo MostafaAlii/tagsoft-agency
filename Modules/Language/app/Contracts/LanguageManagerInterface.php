@@ -49,4 +49,9 @@ interface LanguageManagerInterface {
      * Change the current application locale.
      */
     public function change(string $locale): LanguageDTO;
+
+    /**
+     * Activate a language by its locale code.
+     */
+    public function activate(string $locale): LanguageDTO;
 }

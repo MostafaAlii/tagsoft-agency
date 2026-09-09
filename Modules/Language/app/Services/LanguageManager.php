@@ -5,11 +5,9 @@ use Language\Contracts\LanguageManagerInterface;
 use Language\DTOs\LanguageDTO;
 use Language\Exceptions\LanguageException;
 use Illuminate\Pagination\LengthAwarePaginator;
+use RuntimeException;
 final class LanguageManager implements LanguageManagerInterface {
-    public function paginate(
-        int $perPage = 15,
-        ?string $search = null,
-    ): LengthAwarePaginator {
+    public function paginate(int $perPage = 15, ?string $search = null,): LengthAwarePaginator {
         $languages = $this->all();
         if ($search !== null && $search !== '') {
             $search = mb_strtolower($search);
@@ -25,10 +23,22 @@ final class LanguageManager implements LanguageManagerInterface {
         }
         $page = LengthAwarePaginator::resolveCurrentPage();
         $total = count($languages);
-        $items = array_slice(
-            $languages,
-            ($page - 1) * $perPage,
-            $perPage
+        $items = array_slice($languages,($page - 1) * $perPage,$perPage);
+        $offset = ($page - 1) * $perPage;
+        $items = array_map(
+            static function (LanguageDTO $language, int $key) use ($offset): LanguageDTO {
+                return LanguageDTO::fromArray([
+                    'code' => $language->code,
+                    'name' => $language->name,
+                    'status' => $language->status,
+                    'script' => $language->script,
+                    'native' => $language->native,
+                    'regional' => $language->regional,
+                    'index' => $offset + $key + 1,
+                ]);
+            },
+            array_slice($languages, $offset, $perPage),
+            array_keys(array_slice($languages, $offset, $perPage)),
         );
         return new LengthAwarePaginator(
             items: $items,
@@ -120,5 +130,120 @@ final class LanguageManager implements LanguageManagerInterface {
             'code' => $locale,
             ...$this->locales[$locale],
         ]);
+    }
+
+    public function activate(string $locale): LanguageDTO
+    {
+        try {
+            \Log::info('TOGGLE: start', ['locale' => $locale]);
+
+            $language = $this->find($locale);
+
+            \Log::info('TOGGLE: after find', [
+                'locale' => $locale,
+                'status' => $language?->status,
+            ]);
+
+            if ($language === null) {
+                throw new LanguageException(
+                    key: 'language::dashboard/language.unsupported_locale',
+                    params: ['locale' => $locale],
+                );
+            }
+
+            $newStatus = ! $language->status;
+
+            \Log::info('TOGGLE: before update', [
+                'locale' => $locale,
+                'old_status' => $language->status,
+                'new_status' => $newStatus,
+            ]);
+
+            $this->updateLocaleStatus($locale, $newStatus);
+
+            \Log::info('TOGGLE: after update');
+
+            return $this->find($locale);
+        } catch (LanguageException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            \Log::error('TOGGLE: failed', [
+                'locale' => $locale,
+                'message' => $exception->getMessage(),
+                'exception' => $exception::class,
+            ]);
+
+            throw new RuntimeException(
+                "Unable to toggle language [{$locale}].",
+                previous: $exception,
+            );
+        }
+    }
+
+    private function updateLocaleStatus(string $locale, bool $status): void
+    {
+        try {
+            \Log::info('CONFIG: start');
+
+            $path = config_path('laravellocalization.php');
+
+            \Log::info('CONFIG: path', ['path' => $path]);
+
+            $content = file_get_contents($path);
+
+            \Log::info('CONFIG: after read');
+
+            if ($content === false) {
+                throw new RuntimeException(
+                    'Unable to read laravellocalization configuration file.'
+                );
+            }
+
+            $pattern = sprintf(
+                "/(['\"]%s['\"]\s*=>\s*\[.*?['\"]status['\"]\s*=>\s*)([01])/s",
+                preg_quote($locale, '/')
+            );
+
+            $replacement = '${1}' . ($status ? '1' : '0');
+
+            $updated = preg_replace(
+                $pattern,
+                $replacement,
+                $content,
+                1,
+                $count
+            );
+
+            if ($updated === null || $count !== 1) {
+                throw new RuntimeException(
+                    "Unable to update status for locale [{$locale}]."
+                );
+            }
+
+            if (file_put_contents($path, $updated, LOCK_EX) === false) {
+                throw new RuntimeException(
+                    'Unable to write laravellocalization configuration file.'
+                );
+            }
+
+            config()->set(
+                "laravellocalization.supportedLocales.{$locale}.status",
+                $status ? 1 : 0
+            );
+
+            $this->locales[$locale]['status'] = $status ? 1 : 0;
+        } catch (\Throwable $exception) {
+            \Log::error('CONFIG: update failed', [
+                'locale' => $locale,
+                'status' => $status,
+                'message' => $exception->getMessage(),
+                'exception' => $exception::class,
+            ]);
+
+            throw new RuntimeException(
+                "Unable to update language status [{$locale}].",
+                previous: $exception,
+            );
+        }
     }
 }

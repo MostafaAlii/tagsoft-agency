@@ -10,6 +10,7 @@ final readonly class LanguageDTO extends BaseDTO {
         public string $script,
         public string $native,
         public ?string $regional,
+        public ?int $index = null,
     ) {}
 
     public static function fromArray(array $data): static {
@@ -20,6 +21,7 @@ final readonly class LanguageDTO extends BaseDTO {
             script: $data['script'],
             native: $data['native'],
             regional: $data['regional'] ?: null,
+            index: $data['index'] ?? null,
         );
     }
 }

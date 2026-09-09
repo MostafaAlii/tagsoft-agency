@@ -6,23 +6,29 @@ use Illuminate\Http\{JsonResponse, Request};
 use Language\Contracts\LanguageManagerInterface;
 use Language\Http\Resources\LanguageResource;
 final class LanguageController extends BaseController {
-    public function __construct(
-        private readonly LanguageManagerInterface $languageManager,
-    ) {}
+    public function __construct(private readonly LanguageManagerInterface $languageManager,) {}
 
     public function index(Request $request): JsonResponse {
-        $perPage = min(
-            $request->integer('per_page', 15),
-            100
+        $perPage = min($request->integer('per_page', 15),100);
+        $paginator = $this->languageManager->paginate(perPage: $perPage,search: $request->input('search'),);
+        return $this->paginatedResponse(paginator: $paginator, resourceClass: LanguageResource::class, message: 'Languages retrieved successfully',);
+    }
+
+    public function activate(Request $request): JsonResponse
+    {
+        \Log::info('LANGUAGE ACTIVATE CONTROLLER', [
+            'locale' => $request->input('locale'),
+            'method' => $request->method(),
+            'url' => $request->fullUrl(),
+        ]);
+
+        $language = $this->languageManager->activate(
+            $request->string('locale')->toString()
         );
-        $paginator = $this->languageManager->paginate(
-            perPage: $perPage,
-            search: $request->input('search'),
-        );
-        return $this->paginatedResponse(
-            paginator: $paginator,
-            resourceClass: LanguageResource::class,
-            message: 'Languages retrieved successfully',
+
+        return $this->successResponse(
+            data: new LanguageResource($language),
+            message: 'Language activated successfully',
         );
     }
 }
