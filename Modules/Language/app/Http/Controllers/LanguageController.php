@@ -14,6 +14,13 @@ final class LanguageController extends BaseController {
         return $this->paginatedResponse(paginator: $paginator, resourceClass: LanguageResource::class, message: 'Languages retrieved successfully',);
     }
 
+    public function active(): JsonResponse {
+        return $this->successResponse(
+            data: LanguageResource::collection($this->languageManager->active()),
+            message: 'Active languages retrieved successfully',
+        );
+    }
+
     public function activate(Request $request): JsonResponse
     {
         \Log::info('LANGUAGE ACTIVATE CONTROLLER', [
