@@ -4,7 +4,7 @@ namespace Language\Providers;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Language\Contracts\{LanguageManagerInterface,TranslationManagerInterface, TranslationProviderInterface};
-use Language\Services\{LanguageManager,TranslationManager};
+use Language\Services\{LanguageManager,TranslationManager, TranslationProviderManager};
 use InvalidArgumentException;
 class LanguageServiceProvider extends ServiceProvider {
     protected string $moduleName = 'Language';
@@ -18,16 +18,15 @@ class LanguageServiceProvider extends ServiceProvider {
             TranslationManagerInterface::class,
             TranslationManager::class
         );
+        $this->app->singleton(TranslationProviderManager::class, function ($app) {
+            return new TranslationProviderManager(
+                config('language.translation', [])
+            );
+        });
         $this->app->singleton(
             TranslationProviderInterface::class,
             function ($app): TranslationProviderInterface {
-                $driver = (string) config('language.translation.driver');
-                $config = config("language.translation.providers.{$driver}");
-
-                if (! is_array($config) || ! isset($config['class'])) {
-                    throw new InvalidArgumentException("Translation provider [{$driver}] is not configured.");
-                }
-                return $app->make($config['class'], ['config' => $config]);
+                return $app->make(TranslationProviderManager::class)->driver();
             }
         );
         $this->app->register(EventServiceProvider::class);

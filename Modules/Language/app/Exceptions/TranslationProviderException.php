@@ -36,4 +36,9 @@ final class TranslationProviderException extends RuntimeException
     {
         return new self("[{$provider}] A single sentence exceeds the {$maxBytes}-byte limit and cannot be split.");
     }
+
+    public static function providerNotConfigured(string $provider): self
+    {
+        return new self("Translation provider [{$provider}] is not configured.");
+    }
 }
