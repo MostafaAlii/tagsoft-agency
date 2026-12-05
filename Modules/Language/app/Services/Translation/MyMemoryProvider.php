@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Language\Services\Translation;
 
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
+use Core\Exceptions\ExternalApiException;
+use Core\Http\Clients\BaseExternalApiClient;
+use Illuminate\Http\Client\Response;
 use Language\Contracts\TranslationProviderInterface;
 use Language\Exceptions\TranslationProviderException;
 
@@ -17,26 +18,70 @@ use Language\Exceptions\TranslationProviderException;
  *
  * - "q" is limited to 500 bytes per request (Arabic ≈ 2 bytes/char).
  * - Free quota: 5,000 chars/day anonymous, 50,000 chars/day when a valid
- *   email is sent in the "de" parameter.
+ *   email is sent in the "de" parameter (config key "email").
+ *
+ * Timeouts, retries, circuit breaker and quota pause come from BaseExternalApiClient.
  */
-final class MyMemoryProvider implements TranslationProviderInterface {
-    private const ENDPOINT = 'https://api.mymemory.translated.net/get';
+final class MyMemoryProvider extends BaseExternalApiClient implements TranslationProviderInterface
+{
     private const MAX_BYTES = 500;
-    /**
-     * @param  array{email?: string|null, timeout?: int}  $config
-     */
-    public function __construct(private readonly array $config = []) {}
-    public function name(): string {
+
+    public function name(): string
+    {
+        return $this->serviceName();
+    }
+
+    protected function serviceName(): string
+    {
         return 'mymemory';
     }
 
-    public function translate(array $texts, string $from, string $to): array {
+    protected function baseUrl(): string
+    {
+        return 'https://api.mymemory.translated.net';
+    }
+
+    /**
+     * MyMemory answers HTTP 200 even for quota / invalid-pair errors.
+     */
+    protected function assertValid(Response $response): void
+    {
+        $data = $response->json();
+
+        if (! is_array($data)) {
+            throw ExternalApiException::invalidResponse($this->serviceName(), 'body is not valid JSON');
+        }
+
+        $status = (int) ($data['responseStatus'] ?? 0);
+        $translated = $data['responseData']['translatedText'] ?? null;
+
+        // The quota warning can also come back as the "translation" itself.
+        if (
+            (bool) ($data['quotaFinished'] ?? false)
+            || $status === 429
+            || (is_string($translated) && str_starts_with(strtoupper($translated), 'MYMEMORY WARNING'))
+        ) {
+            $this->quotaExceeded();
+        }
+
+        if ($status !== 200 || ! is_string($translated) || $translated === '') {
+            throw ExternalApiException::invalidResponse(
+                $this->serviceName(),
+                (string) ($data['responseDetails'] ?? "status {$status}"),
+            );
+        }
+    }
+
+    public function translate(array $texts, string $from, string $to): array
+    {
         if ($from === $to) {
             return $texts;
         }
 
         // Translate each distinct text once: saves the daily character quota.
-        $unique = array_unique(array_filter($texts, static fn($text): bool => is_string($text) && trim($text) !== ''));
+        $unique = array_unique(
+            array_filter($texts, static fn ($text): bool => is_string($text) && trim($text) !== '')
+        );
 
         $translated = [];
         foreach ($unique as $text) {
@@ -82,6 +127,7 @@ final class MyMemoryProvider implements TranslationProviderInterface {
 
             if (strlen($candidate) <= self::MAX_BYTES) {
                 $current = $candidate;
+
                 continue;
             }
 
@@ -114,46 +160,8 @@ final class MyMemoryProvider implements TranslationProviderInterface {
             $query['de'] = $this->config['email'];
         }
 
-        try {
-            $response = Http::timeout((int) ($this->config['timeout'] ?? 15))
-                ->retry(2, 300, throw: false)
-                ->acceptJson()
-                ->get(self::ENDPOINT, $query);
-        } catch (ConnectionException $exception) {
-            throw TranslationProviderException::requestFailed(
-                $this->name(),
-                $exception->getMessage(),
-                $exception,
-            );
-        }
+        $translated = $this->get('/get', $query)->json('responseData.translatedText');
 
-        if (! $response->successful()) {
-            throw TranslationProviderException::requestFailed(
-                $this->name(),
-                'HTTP ' . $response->status(),
-            );
-        }
-
-        $data = $response->json();
-
-        $status = (int) ($data['responseStatus'] ?? 0);
-        $translated = $data['responseData']['translatedText'] ?? null;
-
-        if ((bool) ($data['quotaFinished'] ?? false) || $status === 429) {
-            throw TranslationProviderException::quotaExceeded($this->name());
-        }
-
-        if ($status !== 200 || ! is_string($translated) || $translated === '') {
-            throw TranslationProviderException::invalidResponse(
-                $this->name(),
-                (string) ($data['responseDetails'] ?? "status {$status}"),
-            );
-        }
-
-        // MyMemory can return its quota warning as a "translation".
-        if (str_starts_with(strtoupper($translated), 'MYMEMORY WARNING')) {
-            throw TranslationProviderException::quotaExceeded($this->name());
-        }
-        return html_entity_decode($translated, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return html_entity_decode((string) $translated, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 }

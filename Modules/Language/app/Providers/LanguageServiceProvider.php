@@ -36,6 +36,7 @@ class LanguageServiceProvider extends ServiceProvider {
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \Language\Console\ScanTranslations::class,
+                \Language\Console\SyncTranslations::class,
             ]);
         }
         $this->loadTranslationsFrom(module_path($this->moduleName, 'lang'), 'language');

@@ -11,8 +11,8 @@ final class LanguageActivatedListener
 {
     public function handle(LanguageActivated $event): void
     {
-        // Only generate when the language is being activated
-        if (! $event->status) {
+        // Only generate when a language is being activated, and never for the source locale
+        if (! $event->status || $event->locale === config('app.locale')) {
             return;
         }
 
