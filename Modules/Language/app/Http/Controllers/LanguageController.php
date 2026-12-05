@@ -23,12 +23,6 @@ final class LanguageController extends BaseController {
 
     public function activate(Request $request): JsonResponse
     {
-        \Log::info('LANGUAGE ACTIVATE CONTROLLER', [
-            'locale' => $request->input('locale'),
-            'method' => $request->method(),
-            'url' => $request->fullUrl(),
-        ]);
-
         $language = $this->languageManager->activate(
             $request->string('locale')->toString()
         );
