@@ -57,6 +57,11 @@ return [
             'driver' => 'jwt',
             'provider' => 'employees',
         ],
+        'company' => [
+            'driver' => 'jwt',
+            'provider' => 'companies',
+        ],
+
     ],
 
     /*
@@ -96,6 +101,11 @@ return [
             'driver' => 'eloquent',
             'model'  => \Domains\User\Models\Employee::class,
         ],
+        'companies' => [
+            'driver' => 'eloquent',
+            'model'  => \Domains\User\Models\Company::class,
+        ],
+
     ],
 
     /*
@@ -142,6 +152,14 @@ return [
             'expire'   => 60,
             'throttle' => 60,
         ],
+        'companies' => [
+            'provider' => 'companies',
+            'table'    => 'password_reset_tokens',
+            'expire'   => 60,
+            'throttle' => 60,
+        ],
+
+
     ],
 
     /*

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Authentication\Actions;
 use Authentication\Exceptions\{AccountInactiveException, AccountSuspendedException};
-use Authentication\Dtos\LoginDTO;
+use Authentication\DTOs\LoginDTO;
 use Authentication\Strategies\Contracts\AuthGuardStrategyInterface;
 use Core\Actions\BaseAction;
 use Core\Enums\UserStatusEnum;
@@ -21,7 +21,7 @@ final class LoginAction extends BaseAction
         $token = $strategy->attempt($dto->toArray());
         if (!$token) {
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                'email' => [trans('authentication::dashboard/auth.invalid_credentials')],
             ]);
         }
 
@@ -34,7 +34,11 @@ final class LoginAction extends BaseAction
                 default => new AccountInactiveException(),
             };
         }
-        $user->load('profile');
+        $relations = ['profile'];
+        if (method_exists($user, 'company')) {
+            $relations[] = 'company';
+        }
+        $user->load($relations);
         return [
             'user'         => $strategy->userResource($user),
             'access_token' => $token,

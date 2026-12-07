@@ -168,8 +168,9 @@ return [
     */
 
     'persistent_claims' => [
-        // 'foo',
-        // 'bar',
+        'guard',
+        'uuid',
+        'prv',
     ],
 
     /*

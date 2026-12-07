@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Domains\User\Models;
 
-use Core\Enums\UserStatusEnum;
+use Core\Enums\{UserStatusEnum, AdminTypeEnum};
 use Core\Traits\HasUuid;
 use Domains\User\Contracts\HasProfileContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\{HasOne, BelongsTo};
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
-use Domains\User\Observers\AdminObserver;
 
 class Admin extends Authenticatable implements HasProfileContract, JWTSubject
 {
@@ -25,6 +23,8 @@ class Admin extends Authenticatable implements HasProfileContract, JWTSubject
         'email',
         'password',
         'status',
+        'type',
+        'company_id',
     ];
 
     protected $hidden = [
@@ -37,12 +37,18 @@ class Admin extends Authenticatable implements HasProfileContract, JWTSubject
         return [
             'email_verified_at' => 'datetime',
             'status'            => UserStatusEnum::class,
+            'type'              => AdminTypeEnum::class,
         ];
     }
 
     public function profile(): HasOne
     {
         return $this->hasOne(AdminProfile::class);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
     }
 
     public function profileModel(): string
@@ -53,7 +59,7 @@ class Admin extends Authenticatable implements HasProfileContract, JWTSubject
     public function profileForeignKey(): string
     {
         return 'admin_id';
-    }    
+    }
 
     public function getJWTIdentifier(): mixed
     {

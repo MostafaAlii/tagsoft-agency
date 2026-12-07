@@ -20,6 +20,7 @@ enum AuthGuardEnum: string
             self::ADMIN    => 'Admin',
             self::CLIENT   => 'Client',
             self::EMPLOYEE => 'Employee',
+            self::COMPANY  => 'Company',
         };
     }
 
@@ -29,6 +30,7 @@ enum AuthGuardEnum: string
             self::ADMIN    => \Domains\User\Models\Admin::class,
             self::CLIENT   => \Domains\User\Models\Client::class,
             self::EMPLOYEE => \Domains\User\Models\Employee::class,
+            self::COMPANY  => \Domains\User\Models\Company::class,
         };
     }
 }

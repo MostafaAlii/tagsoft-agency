@@ -1,6 +1,9 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Core\Exceptions;
+
 use Core\Traits\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -10,53 +13,57 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Tymon\JWTAuth\Exceptions\{JWTException,TokenExpiredException,TokenInvalidException};
+use Tymon\JWTAuth\Exceptions\{JWTException, TokenExpiredException, TokenInvalidException};
 use Throwable;
-use Core\Contracts\{HasHttpStatusException,HasValidationErrors};
-class CustomExceptionHandler {
+use Core\Contracts\{HasHttpStatusException, HasValidationErrors};
+
+class CustomExceptionHandler
+{
     use ApiResponse;
-    public function register(Exceptions $exceptions): void {
+
+    public function register(Exceptions $exceptions): void
+    {
         $exceptions->render(function (Throwable $e, $request): JsonResponse {
             return match (true) {
                 $e instanceof TokenExpiredException => $this->errorResponse(
-                    'Token expired',
+                    __('dashboard\exception.token_expired'),
                     null,
                     Response::HTTP_UNAUTHORIZED
                 ),
 
                 $e instanceof TokenInvalidException => $this->errorResponse(
-                    'Token invalid',
+                    __('dashboard\exception.token_invalid'),
                     null,
                     Response::HTTP_UNAUTHORIZED
                 ),
 
                 $e instanceof JWTException => $this->errorResponse(
-                    'Token not provided',
+                    __('dashboard\exception.token_not_provided'),
                     null,
                     Response::HTTP_UNAUTHORIZED
                 ),
 
                 $e instanceof ValidationException => $this->errorResponse(
-                    'Validation failed',
+                    __('dashboard\exception.validation_failed'),
                     $e->errors(),
                     Response::HTTP_UNPROCESSABLE_ENTITY
                 ),
 
                 $e instanceof AuthenticationException => $this->errorResponse(
-                    'Unauthenticated access',
+                    __('dashboard\exception.unauthenticated_access'),
                     null,
                     Response::HTTP_UNAUTHORIZED
                 ),
 
                 $e instanceof AuthorizationException => $this->errorResponse(
-                    'This action is unauthorized',
+                    __('dashboard\exception.action_unauthorized'),
                     null,
                     Response::HTTP_FORBIDDEN
                 ),
 
                 $e instanceof ModelNotFoundException,
                 $e instanceof NotFoundHttpException => $this->errorResponse(
-                    'Resource not found',
+                    __('dashboard\exception.resource_not_found'),
                     null,
                     Response::HTTP_NOT_FOUND
                 ),
@@ -74,7 +81,7 @@ class CustomExceptionHandler {
                 ),
 
                 default => $this->errorResponse(
-                    config('app.debug') ? $e->getMessage() : 'Internal server error',
+                    config('app.debug') ? $e->getMessage() : __('dashboard\exception.internal_server_error'),
                     config('app.debug') ? ['trace' => $e->getTraceAsString()] : null,
                     Response::HTTP_INTERNAL_SERVER_ERROR
                 ),

@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
-use Authentication\Http\Controllers\{PasswordController,AdminAuthController, ClientAuthController, EmployeeAuthController};
+use Authentication\Http\Controllers\{PasswordController,AdminAuthController, ClientAuthController, EmployeeAuthController,CompanyAuthController};
 use Core\Enums\AuthGuardEnum;
 Route::prefix('admin')->group(function () {
     Route::post('login', [AdminAuthController::class, 'login']);
+    Route::post('refresh', [AdminAuthController::class, 'refresh'])->middleware('jwt.guard.refresh:admin');
     Route::middleware('jwt.custom:admin')->group(function () {
         Route::post('logout', [AdminAuthController::class, 'logout']);
-        Route::post('refresh', [AdminAuthController::class, 'refresh']);
         Route::get('me', [AdminAuthController::class, 'me']);
         Route::post('change-password', [AdminAuthController::class, 'changePassword']);
     });
@@ -15,9 +15,9 @@ Route::prefix('admin')->group(function () {
 
 Route::prefix('client')->group(function () {
     Route::post('login', [ClientAuthController::class, 'login']);
+    Route::post('refresh', [ClientAuthController::class, 'refresh'])->middleware('jwt.guard.refresh:client');
     Route::middleware('jwt.custom:client')->group(function () {
         Route::post('logout', [ClientAuthController::class, 'logout']);
-        Route::post('refresh', [ClientAuthController::class, 'refresh']);
         Route::get('me', [ClientAuthController::class, 'me']);
         Route::post('change-password', [ClientAuthController::class, 'changePassword']);
     });
@@ -25,11 +25,21 @@ Route::prefix('client')->group(function () {
 
 Route::prefix('employee')->group(function () {
     Route::post('login', [EmployeeAuthController::class, 'login']);
+    Route::post('refresh', [EmployeeAuthController::class, 'refresh'])->middleware('jwt.guard.refresh:employee');
     Route::middleware('jwt.custom:employee')->group(function () {
         Route::post('logout', [EmployeeAuthController::class, 'logout']);
-        Route::post('refresh', [EmployeeAuthController::class, 'refresh']);
         Route::get('me', [EmployeeAuthController::class, 'me']);
             Route::post('change-password', [EmployeeAuthController::class, 'changePassword']);
+    });
+});
+
+Route::prefix('company')->group(function () {
+    Route::post('login', [CompanyAuthController::class, 'login']);
+    Route::post('refresh', [CompanyAuthController::class, 'refresh'])->middleware('jwt.guard.refresh:company');
+    Route::middleware('jwt.custom:company')->group(function () {
+        Route::post('logout', [CompanyAuthController::class, 'logout']);
+        Route::get('me', [CompanyAuthController::class, 'me']);
+        Route::post('change-password', [CompanyAuthController::class, 'changePassword']);
     });
 });
 

@@ -1,9 +1,9 @@
 <?php
 
 use Core\Exceptions\CustomExceptionHandler;
-use Core\Http\Middleware\JwtGuardMiddleware;
+use Core\Http\Middleware\{JwtGuardMiddleware,JwtRefreshGuardMiddleware};
 use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Configuration\{Exceptions,Middleware};
+use Illuminate\Foundation\Configuration\{Exceptions, Middleware};
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'jwt.custom' => JwtGuardMiddleware::class,
+            'jwt.guard.refresh' => JwtRefreshGuardMiddleware::class,
             /**** OTHER MIDDLEWARE ALIASES ****/
             'localize'                => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
             'localizationRedirect'    => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,

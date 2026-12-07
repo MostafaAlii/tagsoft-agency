@@ -13,4 +13,23 @@ class LoginRequest extends FormRequest {
             'password' => ['required', 'string', 'min:6'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'email.required'    => trans('authentication::dashboard/auth.email_required'),
+            'email.email'       => trans('authentication::dashboard/auth.email_invalid'),
+            'password.required' => trans('authentication::dashboard/auth.password_required'),
+            'password.string'   => trans('authentication::dashboard/auth.password_string'),
+            'password.min'      => trans('authentication::dashboard/auth.password_min'),
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'email'    => trans('authentication::dashboard/auth.attributes.email'),
+            'password' => trans('authentication::dashboard/auth.attributes.password'),
+        ];
+    }
 }

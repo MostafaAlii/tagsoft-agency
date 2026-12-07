@@ -7,9 +7,8 @@ namespace Domains\User\Models;
 use Core\Enums\UserStatusEnum;
 use Core\Traits\HasUuid;
 use Domains\User\Contracts\HasProfileContract;
-use Domains\User\Observers\EmployeeObserver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\{HasOne, BelongsTo};
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
@@ -24,6 +23,7 @@ class Employee extends Authenticatable implements HasProfileContract, JWTSubject
         'email',
         'password',
         'status',
+        'company_id',
     ];
     protected $hidden = [
         'password',
@@ -43,6 +43,11 @@ class Employee extends Authenticatable implements HasProfileContract, JWTSubject
         return $this->hasOne(EmployeeProfile::class);
     }
 
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
     public function profileModel(): string
     {
         return EmployeeProfile::class;
@@ -60,6 +65,6 @@ class Employee extends Authenticatable implements HasProfileContract, JWTSubject
 
     public function getJWTCustomClaims(): array
     {
-        return ['guard' => 'employee'];
+        return ['guard' => 'employee', 'uuid' => $this->uuid];
     }
 }

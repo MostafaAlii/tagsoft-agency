@@ -5,8 +5,11 @@ use Illuminate\Http\Request;
 class ClientAuthResource extends BaseAuthUserResource {
     public function toArray(Request $request): array {
         return array_merge(parent::toArray($request), [
-            'companies' => $this->whenLoaded('companies'),
-            'invoices'  => $this->whenLoaded('invoices'),
+            'company' => $this->whenLoaded('company', fn() => [
+                'id'   => $this->company->id,
+                'uuid' => $this->company->uuid,
+                'name' => $this->company->name,
+            ]),
         ]);
     }
 }

@@ -13,48 +13,58 @@ use Tymon\JWTAuth\Exceptions\TokenExpiredException;
 
 class JwtGuardMiddleware
 {
-    public function handle(Request $request, Closure $next, string $guard): Response {
+    public function handle(Request $request, Closure $next, string $guard): Response
+    {
         try {
             $token = JWTAuth::parseToken()->getToken();
+
             if (!$token) {
                 return response()->json([
-                    'status' => false,
-                    'message' => 'Unauthorized - No token provided'
+                    'status'  => false,
+                    'message' => __('dashboard\exception.unauthorized_no_token'),
                 ], 401);
             }
 
-            $payload = JWTAuth::getPayload($token);
+            $payload    = JWTAuth::getPayload($token);
             $tokenGuard = $payload->get('guard');
+
             if ($tokenGuard !== $guard) {
                 return response()->json([
-                    'status' => false,
-                    'message' => "Unauthorized - Token issued for guard '{$tokenGuard}', not for '{$guard}'"
+                    'status'  => false,
+                    'message' => __('dashboard\exception.unauthorized_wrong_guard', [
+                        'tokenGuard' => $tokenGuard,
+                        'guard'      => $guard,
+                    ]),
                 ], 401);
             }
 
             auth()->shouldUse($guard);
+
             if (!auth()->guard($guard)->check()) {
                 return response()->json([
-                    'status' => false,
-                    'message' => 'Unauthorized - User not found'
+                    'status'  => false,
+                    'message' => __('dashboard\exception.unauthorized_user_not_found'),
                 ], 401);
             }
         } catch (TokenExpiredException $e) {
             return response()->json([
-                'status' => false,
-                'message' => 'Unauthorized - Token expired'
+                'status'  => false,
+                'message' => __('dashboard\exception.unauthorized_token_expired'),
             ], 401);
         } catch (TokenInvalidException $e) {
             return response()->json([
-                'status' => false,
-                'message' => 'Unauthorized - Token invalid'
+                'status'  => false,
+                'message' => __('dashboard\exception.unauthorized_token_invalid'),
             ], 401);
         } catch (\Exception $e) {
             return response()->json([
-                'status' => false,
-                'message' => 'Unauthorized - ' . $e->getMessage()
+                'status'  => false,
+                'message' => __('dashboard\exception.unauthorized_generic', [
+                    'message' => $e->getMessage(),
+                ]),
             ], 401);
         }
+
         return $next($request);
     }
 }

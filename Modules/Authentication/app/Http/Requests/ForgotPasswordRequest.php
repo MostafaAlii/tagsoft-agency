@@ -19,4 +19,19 @@ class ForgotPasswordRequest extends FormRequest
             'email' => ['required', 'email'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => trans('authentication::dashboard/auth.email_required'),
+            'email.email'    => trans('authentication::dashboard/auth.email_invalid'),
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'email' => trans('authentication::dashboard/auth.attributes.email'),
+        ];
+    }
 }

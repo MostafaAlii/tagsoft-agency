@@ -20,31 +20,31 @@ final class AdminAuthController extends BaseController
     {
         $dto = LoginDTO::fromArray($request->validated());
         $result = $action->handle($dto, $this->strategy);
-        return $this->successResponse($result, 'Logged in successfully');
+        return $this->successResponse($result, trans('authentication::dashboard/auth.logged_in_successfully'));
     }
 
     public function logout(LogoutAction $action)
     {
         $action->handle($this->strategy);
-        return $this->successResponse(null, 'Logged out successfully');
+        return $this->successResponse(null, trans('authentication::dashboard/auth.logged_out_successfully'));
     }
 
     public function refresh(RefreshTokenAction $action)
     {
         $result = $action->handle($this->strategy);
-        return $this->successResponse($result, 'Token refreshed successfully');
+        return $this->successResponse($result, trans('authentication::dashboard/auth.token_refreshed_successfully'));
     }
 
     public function me(MeAction $action)
     {
         $resource = $action->handle($this->strategy);
-        return $this->successResponse($resource, 'User retrieved successfully');
+        return $this->successResponse($resource, trans('authentication::dashboard/auth.user_retrieved_successfully'));
     }
 
     public function changePassword(ChangePasswordRequest $request, ChangePasswordAction $action)
     {
         $dto = ChangePasswordDTO::fromArray($request->validated());
         $action->handle($dto, $this->strategy);
-        return $this->successResponse(null, trans('authentication::general\account_status.password_changed_success'));
+        return $this->successResponse(null, trans('authentication::general/account_status.password_changed_success'));
     }
 }
