@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Authentication\Tests;
 
-use Domains\User\Models\{Admin, Client, Employee};
+use Domains\User\Models\{Admin, Client, Employee, Company};
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -35,6 +35,7 @@ abstract class AuthenticationTestCase extends TestCase
             'admin'    => ['admin', Admin::class],
             'client'   => ['client', Client::class],
             'employee' => ['employee', Employee::class],
+            'company'  => ['company', Company::class],
         ];
     }
 }

@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 class AuthenticationServiceProvider extends ServiceProvider {
     protected string $moduleName = 'Authentication';
     public function register(): void {
+        $this->mergeConfigFrom(module_path($this->moduleName, 'config/lock_screen.php'), 'lock_screen');
         $this->app->bind(
             \Authentication\Contracts\PasswordBrokerInterface::class,
             fn() => new \Authentication\Services\PasswordBroker(

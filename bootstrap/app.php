@@ -1,5 +1,6 @@
 <?php
 
+use Authentication\Http\Middleware\JwtUnlockedMiddleware;
 use Core\Exceptions\CustomExceptionHandler;
 use Core\Http\Middleware\{JwtGuardMiddleware,JwtRefreshGuardMiddleware};
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'jwt.custom' => JwtGuardMiddleware::class,
             'jwt.guard.refresh' => JwtRefreshGuardMiddleware::class,
+            'jwt.unlocked' => JwtUnlockedMiddleware::class,
             /**** OTHER MIDDLEWARE ALIASES ****/
             'localize'                => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
             'localizationRedirect'    => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
