@@ -63,6 +63,6 @@ final class PasswordBroker implements PasswordBrokerInterface {
         if (!$record) {
             return false;
         }
-        return now()->diffInSeconds($record->created_at) < $this->throttleSeconds;
+        return $record->created_at->diffInSeconds(now()) < $this->throttleSeconds;
     }
 }

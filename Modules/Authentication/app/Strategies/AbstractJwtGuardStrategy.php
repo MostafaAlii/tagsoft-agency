@@ -31,6 +31,7 @@ abstract class AbstractJwtGuardStrategy implements AuthGuardStrategyInterface {
     }
 
     public function refreshTokenFor(Authenticatable $user): string {
+        JWTAuth::factory()->emptyClaims();
         JWTAuth::factory()->setTTL((int) config('jwt.refresh_ttl'));
         return JWTAuth::customClaims([
             'guard' => $this->guardName(),
@@ -39,9 +40,8 @@ abstract class AbstractJwtGuardStrategy implements AuthGuardStrategyInterface {
     }
 
     public function accessTokenFor(Authenticatable $user): string {
-        logger(['claims' => $user->getJWTCustomClaims()]);
+        JWTAuth::factory()->emptyClaims();
         JWTAuth::factory()->setTTL((int) config('jwt.ttl'));
-
         return JWTAuth::customClaims([
             'guard' => $this->guardName(),
         ])->fromUser($user);
