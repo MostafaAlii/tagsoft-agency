@@ -4,6 +4,7 @@ namespace Core\Http\Middleware;
 use Closure;
 use Core\Enums\UserStatusEnum;
 use Illuminate\Http\{JsonResponse,Request};
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 use Tymon\JWTAuth\Exceptions\{JWTException,TokenBlacklistedException,TokenExpiredException,TokenInvalidException};
@@ -12,14 +13,11 @@ class JwtRefreshGuardMiddleware {
     public function handle(Request $request, Closure $next, string $guard): Response {
         $manager = JWTAuth::manager();
         try {
-            //$token = JWTAuth::parseToken()->getToken();
             $raw = $request->cookie('refresh_token');
             if (! $raw) {
                 return $this->unauthorized('Unauthorized - Refresh token not provided');
             }
             $token = JWTAuth::setToken($raw)->getToken();
-            // Refresh flow: skips the "exp" check and validates "iat" against refresh_ttl instead.
-            // decode() also verifies the signature, the required claims and the blacklist.
             $payload = $manager->setRefreshFlow()->decode($token);
             JWTAuth::factory()->emptyClaims();
             if ($payload->get('typ') !== 'refresh') {
@@ -38,6 +36,10 @@ class JwtRefreshGuardMiddleware {
                     'message' => 'Forbidden - Account is not active',
                 ], 403);
             }
+            if ($user->password_changed_at !== null
+                && (int) $payload->get('iat') < Carbon::parse($user->password_changed_at)->getTimestamp()) {
+                return $this->unauthorized('Unauthorized - Token issued before the password was changed');
+            }
             auth()->shouldUse($guard);
         } catch (TokenBlacklistedException) {
             return $this->unauthorized('Unauthorized - Token has been revoked');
@@ -48,7 +50,6 @@ class JwtRefreshGuardMiddleware {
         } catch (JWTException) {
             return $this->unauthorized('Unauthorized - Token not provided');
         } finally {
-            // Do not leak the refresh flow into the rest of the request lifecycle.
             $manager->setRefreshFlow(false);
         }
         $request->attributes->set('refresh_user', $user);

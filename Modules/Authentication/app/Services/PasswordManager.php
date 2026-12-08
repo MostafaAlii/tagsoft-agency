@@ -30,6 +30,7 @@ final class PasswordManager implements PasswordManagerInterface {
             throw new InvalidResetTokenException();
         }
         $user->password = Hash::make($password);
+        $user->password_changed_at = now();
         $user->save();
         $this->broker->deleteToken($user, $guard);
     }

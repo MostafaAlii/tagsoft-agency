@@ -1,11 +1,9 @@
 <?php
-
 declare(strict_types=1);
-
 namespace Core\Http\Middleware;
-
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\Response;
 use Tymon\JWTAuth\Facades\JWTAuth;
 use Tymon\JWTAuth\Exceptions\TokenInvalidException;
@@ -49,6 +47,16 @@ class JwtGuardMiddleware
                 return response()->json([
                     'status'  => false,
                     'message' => __('dashboard\exception.unauthorized_user_not_found'),
+                ], 401);
+            }
+
+            $user = auth()->guard($guard)->user();
+
+            if ($user->password_changed_at !== null
+                && (int) $payload->get('iat') < Carbon::parse($user->password_changed_at)->getTimestamp()) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => __('dashboard\exception.unauthorized_token_invalid'),
                 ], 401);
             }
         } catch (TokenExpiredException $e) {

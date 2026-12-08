@@ -1,17 +1,13 @@
 <?php
-
 declare(strict_types=1);
-
 namespace Authentication\Actions;
-
 use Authentication\DTOs\ChangePasswordDTO;
 use Authentication\Exceptions\{CurrentPasswordIncorrectException, NewPasswordSameAsCurrentException};
 use Authentication\Strategies\Contracts\AuthGuardStrategyInterface;
 use Core\Actions\BaseAction;
 use Illuminate\Support\Facades\Hash;
 
-final class ChangePasswordAction extends BaseAction
-{
+final class ChangePasswordAction extends BaseAction {
     public function execute(mixed ...$args): mixed
     {
         [$dto, $strategy] = $args;
@@ -32,6 +28,7 @@ final class ChangePasswordAction extends BaseAction
         }
 
         $user->password = Hash::make($dto->newPassword);
+        $user->password_changed_at = now();
         $user->save();
     }
 }
