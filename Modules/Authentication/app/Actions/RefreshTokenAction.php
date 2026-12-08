@@ -1,20 +1,18 @@
 <?php
 declare(strict_types=1);
-
 namespace Authentication\Actions;
-
-use Core\Actions\BaseAction;
 use Authentication\Strategies\Contracts\AuthGuardStrategyInterface;
+use Core\Actions\BaseAction;
+use Illuminate\Contracts\Auth\Authenticatable;
 final class RefreshTokenAction extends BaseAction {
     public function execute(mixed ...$args): mixed {
-        [$strategy] = $args;
-        return $this->handle($strategy);
+        [$strategy, $user] = $args;
+        return $this->handle($strategy, $user);
     }
 
-    public function handle(AuthGuardStrategyInterface $strategy): array {
-        $token = $strategy->refresh();
+    public function handle(AuthGuardStrategyInterface $strategy, Authenticatable $user): array {
         return [
-            'access_token' => $token,
+            'access_token' => $strategy->accessTokenFor($user),
             'token_type'   => 'bearer',
             'expires_in'   => $strategy->expiresIn(),
         ];

@@ -44,6 +44,7 @@ final class LoginAction extends BaseAction
             'access_token' => $token,
             'token_type'   => 'bearer',
             'expires_in'   => $strategy->expiresIn(),
+            'refresh_token' => $strategy->refreshTokenFor($user),
         ];
     }
 }

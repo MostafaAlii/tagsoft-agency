@@ -12,10 +12,19 @@ class JwtRefreshGuardMiddleware {
     public function handle(Request $request, Closure $next, string $guard): Response {
         $manager = JWTAuth::manager();
         try {
-            $token = JWTAuth::parseToken()->getToken();
+            //$token = JWTAuth::parseToken()->getToken();
+            $raw = $request->cookie('refresh_token');
+            if (! $raw) {
+                return $this->unauthorized('Unauthorized - Refresh token not provided');
+            }
+            $token = JWTAuth::setToken($raw)->getToken();
             // Refresh flow: skips the "exp" check and validates "iat" against refresh_ttl instead.
             // decode() also verifies the signature, the required claims and the blacklist.
             $payload = $manager->setRefreshFlow()->decode($token);
+            JWTAuth::factory()->emptyClaims();
+            if ($payload->get('typ') !== 'refresh') {
+                return $this->unauthorized('Unauthorized - Not a refresh token');
+            }
             if ($payload->get('guard') !== $guard) {
                 return $this->unauthorized('Unauthorized - Token issued for a different guard');
             }
@@ -42,6 +51,7 @@ class JwtRefreshGuardMiddleware {
             // Do not leak the refresh flow into the rest of the request lifecycle.
             $manager->setRefreshFlow(false);
         }
+        $request->attributes->set('refresh_user', $user);
         return $next($request);
     }
 

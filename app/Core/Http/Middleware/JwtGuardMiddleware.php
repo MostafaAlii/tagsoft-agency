@@ -27,7 +27,12 @@ class JwtGuardMiddleware
 
             $payload    = JWTAuth::getPayload($token);
             $tokenGuard = $payload->get('guard');
-
+            if ($payload->get('typ') === 'refresh') {
+                return response()->json([
+                    'status'  => false,
+                    'message' => __('dashboard\exception.unauthorized_token_invalid'),
+                ], 401);
+            }
             if ($tokenGuard !== $guard) {
                 return response()->json([
                     'status'  => false,

@@ -18,9 +18,6 @@ abstract class AbstractJwtGuardStrategy implements AuthGuardStrategyInterface {
         Auth::guard($this->guardName())->logout();
     }
 
-    /*public function refresh(): string {
-        return Auth::guard($this->guardName())->refresh();
-    }*/
     public function refresh(): string {
         try {
             return Auth::guard($this->guardName())->refresh();
@@ -31,5 +28,22 @@ abstract class AbstractJwtGuardStrategy implements AuthGuardStrategyInterface {
 
     public function expiresIn(): int {
         return (int) config('jwt.ttl') * 60;
+    }
+
+    public function refreshTokenFor(Authenticatable $user): string {
+        JWTAuth::factory()->setTTL((int) config('jwt.refresh_ttl'));
+        return JWTAuth::customClaims([
+            'guard' => $this->guardName(),
+            'typ'   => 'refresh',
+        ])->fromUser($user);
+    }
+
+    public function accessTokenFor(Authenticatable $user): string {
+        logger(['claims' => $user->getJWTCustomClaims()]);
+        JWTAuth::factory()->setTTL((int) config('jwt.ttl'));
+
+        return JWTAuth::customClaims([
+            'guard' => $this->guardName(),
+        ])->fromUser($user);
     }
 }
