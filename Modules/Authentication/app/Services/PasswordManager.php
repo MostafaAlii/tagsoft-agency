@@ -9,9 +9,11 @@ use Illuminate\Support\Facades\{Hash, Notification};
 final class PasswordManager implements PasswordManagerInterface {
     public function __construct(
         private readonly PasswordBrokerInterface $broker,
+        private readonly MailAppearance $appearance,
     ) {}
 
-    public function sendResetLink(string $guard, string $email): void {
+    public function sendResetLink(string $guard, string $email): void
+    {
         $user = $this->findUser($guard, $email);
         if (!$user) {
             // Silent on purpose — avoids leaking which emails are registered.
@@ -20,11 +22,25 @@ final class PasswordManager implements PasswordManagerInterface {
         if ($this->broker->recentlyCreatedToken($user, $guard)) {
             throw new PasswordResetThrottledException();
         }
+
+        $appearance = $this->appearance->for($user);
         $token = $this->broker->createToken($user, $guard);
-        Notification::route('mail', $user->email)->notify(new PasswordResetNotification($token, $guard, $user->email));
+
+        Notification::route('mail', $user->email)->notify(
+            new PasswordResetNotification(
+                token: $token,
+                guard: $guard,
+                email: $user->email,
+                name: (string) ($user->name ?? $user->email),
+                company: $guard === 'company' ? null : $appearance['company'],
+                mailLocale: $appearance['locale'],
+                theme: $appearance['theme'],
+            )
+        );
     }
 
-    public function reset(string $guard, string $email, string $token, string $password): void {
+    public function reset(string $guard, string $email, string $token, string $password): void
+    {
         $user = $this->findUser($guard, $email);
         if (!$user || !$this->broker->tokenExists($user, $guard, $token)) {
             throw new InvalidResetTokenException();
@@ -35,7 +51,8 @@ final class PasswordManager implements PasswordManagerInterface {
         $this->broker->deleteToken($user, $guard);
     }
 
-    private function findUser(string $guard, string $email): ?object {
+    private function findUser(string $guard, string $email): ?object
+    {
         $modelClass = AuthGuardEnum::from($guard)->modelClass();
         return $modelClass::where('email', $email)->first();
     }
