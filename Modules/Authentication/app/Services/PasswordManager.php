@@ -21,7 +21,7 @@ final class PasswordManager implements PasswordManagerInterface {
             throw new PasswordResetThrottledException();
         }
         $token = $this->broker->createToken($user, $guard);
-        Notification::route('mail', $user->email)->notify(new PasswordResetNotification($token, $guard));
+        Notification::route('mail', $user->email)->notify(new PasswordResetNotification($token, $guard, $user->email));
     }
 
     public function reset(string $guard, string $email, string $token, string $password): void {
