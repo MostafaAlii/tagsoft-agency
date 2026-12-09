@@ -48,9 +48,23 @@ final class AdminAuthController extends BaseController {
             ->withCookie(Cookie::forget('refresh_token'));
     }
 
+    
     public function refresh(RefreshTokenAction $action, Request $request) {
         $result = $action->handle($this->strategy, $request->attributes->get('refresh_user'));
-        return $this->successResponse($result, trans('authentication::dashboard/auth.token_refreshed_successfully'));
+        $refresh = $result['refresh_token'];
+        unset($result['refresh_token']);
+        return $this->successResponse($result, trans('authentication::dashboard/auth.token_refreshed_successfully'))
+            ->cookie(
+                'refresh_token',
+                $refresh,
+                (int) config('jwt.refresh_ttl'),
+                '/',
+                null,
+                app()->environment('production'),
+                true,
+                false,
+                'lax',
+            );
     }
 
     public function me(MeAction $action) {

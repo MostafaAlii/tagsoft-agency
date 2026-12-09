@@ -40,6 +40,7 @@ class JwtRefreshGuardMiddleware {
                 && (int) $payload->get('iat') < Carbon::parse($user->password_changed_at)->getTimestamp()) {
                 return $this->unauthorized('Unauthorized - Token issued before the password was changed');
             }
+            $manager->invalidate($token);
             auth()->shouldUse($guard);
         } catch (TokenBlacklistedException) {
             return $this->unauthorized('Unauthorized - Token has been revoked');
