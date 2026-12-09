@@ -4,7 +4,7 @@ namespace Authentication\Services;
 use Authentication\Contracts\PasswordBrokerInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\{DB, Hash};
-use Illuminate\Support\Str;
+use Illuminate\Support\{Str,Carbon};
 final class PasswordBroker implements PasswordBrokerInterface {
     private const TABLE = 'password_reset_tokens';
     public function __construct(
@@ -63,6 +63,6 @@ final class PasswordBroker implements PasswordBrokerInterface {
         if (!$record) {
             return false;
         }
-        return $record->created_at->diffInSeconds(now()) < $this->throttleSeconds;
+        return Carbon::parse($record->created_at)->diffInSeconds(now()) < $this->throttleSeconds;
     }
 }
