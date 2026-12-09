@@ -35,7 +35,7 @@ final class CompanyAuthController extends BaseController
                 false,
                 'lax',
             );
-        }
+    }
 
     public function logout(LogoutAction $action, Request $request) {
         $action->handle($this->strategy);
@@ -51,17 +51,28 @@ final class CompanyAuthController extends BaseController
 
     public function refresh(RefreshTokenAction $action, Request $request) {
         $result = $action->handle($this->strategy, $request->attributes->get('refresh_user'));
-        return $this->successResponse($result, trans('authentication::dashboard/auth.token_refreshed_successfully'));
+        $refresh = $result['refresh_token'];
+        unset($result['refresh_token']);
+        return $this->successResponse($result, trans('authentication::dashboard/auth.token_refreshed_successfully'))
+            ->cookie(
+                'refresh_token',
+                $refresh,
+                (int) config('jwt.refresh_ttl'),
+                '/',
+                null,
+                app()->environment('production'),
+                true,
+                false,
+                'lax',
+            );
     }
 
-    public function me(MeAction $action)
-    {
+    public function me(MeAction $action) {
         $resource = $action->handle($this->strategy);
         return $this->successResponse($resource, trans('authentication::dashboard/auth.user_retrieved_successfully'));
     }
 
-    public function changePassword(ChangePasswordRequest $request, ChangePasswordAction $action)
-    {
+    public function changePassword(ChangePasswordRequest $request, ChangePasswordAction $action) {
         $dto = ChangePasswordDTO::fromArray($request->validated());
         $action->handle($dto, $this->strategy);
         return $this->successResponse(null, trans('authentication::general/account_status.password_changed_success'));

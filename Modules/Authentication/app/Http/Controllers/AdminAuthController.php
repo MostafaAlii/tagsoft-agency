@@ -34,7 +34,7 @@ final class AdminAuthController extends BaseController {
                 false,
                 'lax',
             );
-        }
+    }
 
     public function logout(LogoutAction $action, Request $request) {
         $action->handle($this->strategy);
