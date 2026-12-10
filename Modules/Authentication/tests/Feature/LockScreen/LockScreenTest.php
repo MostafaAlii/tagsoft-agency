@@ -6,7 +6,7 @@ use Authentication\Tests\AuthenticationTestCase;
 use Core\Contracts\CompanySettingsProviderInterface;
 use Domains\User\Models\Admin;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\{Hash, Route};
 
 uses(AuthenticationTestCase::class);
 
@@ -208,3 +208,28 @@ it('protects every authenticated route with jwt.unlocked except the allowed ones
 
     expect($checked)->toBeGreaterThan(0);
 });
+
+it('keeps the screen locked after the token is refreshed', function (string $guard, string $modelClass) {
+    $user = $modelClass::factory()->create(['password' => Hash::make('password123')]);
+
+    $login = $this->postJson("/api/{$guard}/login", [
+        'email'    => $user->email,
+        'password' => 'password123',
+    ])->assertOk();
+
+    $token   = $login->json('data.access_token');
+    $refresh = $login->getCookie('refresh_token', false)->getValue();
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson("/api/{$guard}/lock")
+        ->assertOk();
+
+    $newToken = $this->withCookie('refresh_token', $refresh)
+        ->postJson("/api/{$guard}/refresh")
+        ->assertOk()
+        ->json('data.access_token');
+
+    $this->withHeader('Authorization', "Bearer {$newToken}")
+        ->getJson("/api/{$guard}/me")
+        ->assertStatus(423);
+})->with([AuthenticationTestCase::class, 'guardsDataset']);

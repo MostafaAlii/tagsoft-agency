@@ -1,8 +1,11 @@
 <?php
+
 declare(strict_types=1);
+
 use Authentication\Tests\AuthenticationTestCase;
 use Core\Enums\UserStatusEnum;
 use Illuminate\Support\Facades\Hash;
+
 uses(AuthenticationTestCase::class);
 
 it('logs in successfully with valid credentials', function (string $guard, string $modelClass) {
@@ -120,4 +123,28 @@ it('requires email and password', function (string $guard) {
     $response
         ->assertStatus(422)
         ->assertJsonValidationErrors(['email', 'password']);
+})->with([AuthenticationTestCase::class, 'guardsDataset']);
+
+it('throttles repeated login attempts and answers 429 (not 500)', function (string $guard, string $modelClass) {
+    $user = $modelClass::factory()->create(['password' => Hash::make('password123')]);
+    $wrong = ['email' => $user->email, 'password' => 'wrong-password'];
+
+    for ($i = 0; $i < (int) config('login_throttle.max_attempts'); $i++) {
+        $this->postJson("/api/{$guard}/login", $wrong)->assertStatus(422);
+    }
+
+    $this->postJson("/api/{$guard}/login", $wrong)
+        ->assertStatus(429)
+        ->assertJson(['status' => false])
+        ->assertHeader('Retry-After');
+
+    // Even the correct password is refused while throttled.
+    $this->postJson("/api/{$guard}/login", ['email' => $user->email, 'password' => 'password123'])
+        ->assertStatus(429);
+})->with([AuthenticationTestCase::class, 'guardsDataset']);
+
+it('keeps the real HTTP status for a wrong method instead of a 500', function (string $guard) {
+    $this->getJson("/api/{$guard}/login")
+        ->assertStatus(405)
+        ->assertJson(['status' => false]);
 })->with([AuthenticationTestCase::class, 'guardsDataset']);

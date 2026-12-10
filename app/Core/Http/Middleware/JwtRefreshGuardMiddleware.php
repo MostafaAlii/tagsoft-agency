@@ -1,16 +1,22 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Core\Http\Middleware;
+
 use Closure;
 use Core\Enums\UserStatusEnum;
-use Illuminate\Http\{JsonResponse,Request};
+use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
-use Tymon\JWTAuth\Exceptions\{JWTException,TokenBlacklistedException,TokenExpiredException,TokenInvalidException};
+use Tymon\JWTAuth\Exceptions\{JWTException, TokenBlacklistedException, TokenExpiredException, TokenInvalidException};
 use Tymon\JWTAuth\Facades\JWTAuth;
-class JwtRefreshGuardMiddleware {
-    public function handle(Request $request, Closure $next, string $guard): Response {
+
+class JwtRefreshGuardMiddleware
+{
+    public function handle(Request $request, Closure $next, string $guard): Response
+    {
         $manager = JWTAuth::manager();
         try {
             $raw = $request->cookie('refresh_token');
@@ -36,8 +42,10 @@ class JwtRefreshGuardMiddleware {
                     'message' => 'Forbidden - Account is not active',
                 ], 403);
             }
-            if ($user->password_changed_at !== null
-                && (int) $payload->get('iat') < Carbon::parse($user->password_changed_at)->getTimestamp()) {
+            if (
+                $user->password_changed_at !== null
+                && (int) $payload->get('iat') < Carbon::parse($user->password_changed_at)->getTimestamp()
+            ) {
                 return $this->unauthorized('Unauthorized - Token issued before the password was changed');
             }
             $manager->invalidate($token);
@@ -54,10 +62,12 @@ class JwtRefreshGuardMiddleware {
             $manager->setRefreshFlow(false);
         }
         $request->attributes->set('refresh_user', $user);
+        $request->attributes->set('refresh_sid', $payload->get('sid'));
         return $next($request);
     }
 
-    private function unauthorized(string $message): JsonResponse {
+    private function unauthorized(string $message): JsonResponse
+    {
         return response()->json([
             'status'  => false,
             'message' => $message,

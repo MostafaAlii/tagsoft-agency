@@ -21,7 +21,10 @@ final class ScreenLockStore
     {
         $payload = JWTAuth::parseToken()->getPayload();
 
-        return sprintf('screen_lock:%s:%s:%s', $guard, $payload->get('sub'), $payload->get('iat'));
+        // `sid` survives refreshes, so a refresh can't unlock the screen. Tokens issued before `sid`
+        // existed fall back to `iat`.
+        $session = $payload->get('sid') ?? $payload->get('iat');
+        return sprintf('screen_lock:%s:%s:%s', $guard, $payload->get('sub'), $session);
     }
 
     public function isLocked(string $key): bool

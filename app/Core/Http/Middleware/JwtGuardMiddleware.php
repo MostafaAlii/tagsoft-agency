@@ -1,7 +1,11 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Core\Http\Middleware;
+
 use Closure;
+use Core\Enums\UserStatusEnum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,8 +56,17 @@ class JwtGuardMiddleware
 
             $user = auth()->guard($guard)->user();
 
-            if ($user->password_changed_at !== null
-                && (int) $payload->get('iat') < Carbon::parse($user->password_changed_at)->getTimestamp()) {
+            if (($user->status ?? null) instanceof UserStatusEnum && !$user->status->isActive()) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => __('dashboard\exception.unauthorized_account_inactive'),
+                ], 403);
+            }
+
+            if (
+                $user->password_changed_at !== null
+                && (int) $payload->get('iat') < Carbon::parse($user->password_changed_at)->getTimestamp()
+            ) {
                 return response()->json([
                     'status'  => false,
                     'message' => __('dashboard\exception.unauthorized_token_invalid'),

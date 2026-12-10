@@ -16,6 +16,8 @@ return [
     'action_unauthorized' => 'هذا الإجراء غير مصرح به',
     'resource_not_found' => 'المورد غير موجود',
     'internal_server_error' => 'خطأ داخلي في الخادم',
+    'method_not_allowed' => 'طريقة الطلب غير مسموح بها',
+    'too_many_requests' => 'عدد كبير من المحاولات، برجاء المحاولة لاحقاً',
     /*
     |--------------------------------------------------------------------------
     | JWT Guard Middleware Messages
@@ -28,5 +30,6 @@ return [
     'unauthorized_token_expired' => 'غير مصرح - انتهت صلاحية الرمز',
     'unauthorized_token_invalid' => 'غير مصرح - الرمز غير صالح',
     'unauthorized_generic' => 'غير مصرح - :message',
+    'unauthorized_account_inactive' => 'غير مصرح - الحساب غير نشط',
 
 ];

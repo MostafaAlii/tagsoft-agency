@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Authentication\Tests\AuthenticationTestCase;
+use Core\Enums\UserStatusEnum;
 
 uses(AuthenticationTestCase::class);
 
@@ -54,4 +55,15 @@ it('rejects a token issued for one guard on another guards protected routes', fu
 
         $response->assertStatus(401);
     }
+})->with([AuthenticationTestCase::class, 'guardsDataset']);
+
+it('rejects the access token of an account that is no longer active', function (string $guard, string $modelClass) {
+    ['user' => $user, 'token' => $token] = $this->loginAndGetToken($guard, $modelClass);
+
+    $user->forceFill(['status' => UserStatusEnum::SUSPENDED])->save();
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson("/api/{$guard}/me")
+        ->assertStatus(403)
+        ->assertJson(['status' => false]);
 })->with([AuthenticationTestCase::class, 'guardsDataset']);

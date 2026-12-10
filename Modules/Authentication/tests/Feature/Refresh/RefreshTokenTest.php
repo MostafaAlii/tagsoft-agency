@@ -1,13 +1,17 @@
 <?php
+
 declare(strict_types=1);
+
 use Authentication\Tests\AuthenticationTestCase;
 use Core\Enums\UserStatusEnum;
 use Core\Http\Middleware\JwtRefreshGuardMiddleware;
 use Domains\User\Models\Admin;
-use Illuminate\Support\Facades\{Hash,Route};
+use Illuminate\Support\Facades\{Hash, Route};
+
 uses(AuthenticationTestCase::class);
 /** Logs in and returns the user, the access token and the refresh cookie value. */
-function loginWithRefresh($case, string $guard, string $modelClass): array {
+function loginWithRefresh($case, string $guard, string $modelClass): array
+{
     $user = $modelClass::factory()->create([
         'password' => Hash::make('password123'),
     ]);
@@ -25,7 +29,8 @@ function loginWithRefresh($case, string $guard, string $modelClass): array {
 }
 
 /** Reads a claim from a JWT without validating it (the middleware already did). */
-function jwtClaim(string $token, string $claim): mixed {
+function jwtClaim(string $token, string $claim): mixed
+{
     $segment = explode('.', $token)[1];
     $payload = json_decode(base64_decode(strtr($segment, '-_', '+/')), true);
 
@@ -169,3 +174,18 @@ it('uses the custom refresh middleware on the refresh routes', function (string 
 
     expect($route->gatherMiddleware())->toContain("jwt.guard.refresh:{$guard}");
 })->with(['admin', 'client', 'employee']);
+
+it('keeps the same session id on both tokens across a refresh', function (string $guard, string $modelClass) {
+    ['token' => $oldToken, 'refresh' => $refresh] = loginWithRefresh($this, $guard, $modelClass);
+
+    $response = $this->withCookie('refresh_token', $refresh)
+        ->postJson("/api/{$guard}/refresh")
+        ->assertOk();
+
+    $newToken   = $response->json('data.access_token');
+    $newRefresh = $response->getCookie('refresh_token', false)->getValue();
+
+    expect(jwtClaim($oldToken, 'sid'))->not->toBeNull()
+        ->and(jwtClaim($newToken, 'sid'))->toBe(jwtClaim($oldToken, 'sid'))
+        ->and(jwtClaim($newRefresh, 'sid'))->toBe(jwtClaim($oldToken, 'sid'));
+})->with([AuthenticationTestCase::class, 'guardsDataset']);
